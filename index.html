@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>내 버스 노선</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#FF6B35">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <style>
         * {
             margin: 0;
@@ -583,7 +587,7 @@
                     }
                     editingRouteId = null;
                 } else {
-                    routes.push({id: Date.now(), busNumber, departure, destination, waypoints, fullRoute: ''});
+                    routes.unshift({id: Date.now(), busNumber, departure, destination, waypoints, fullRoute: ''});
                 }
                 saveRoutes();
                 renderRoutes();
@@ -605,6 +609,8 @@
         function editRoute(id) {
             const route = routes.find(r => r.id === id);
             if (route) {
+                moveToTop(id);
+                renderRoutes(searchInput.value);
                 editingRouteId = id;
                 document.getElementById('busNumber').value = route.busNumber;
                 document.getElementById('departure').value = route.departure;
@@ -613,7 +619,7 @@
                 addForm.style.display = 'block';
                 addBtn.style.display = 'none';
                 document.querySelector('.add-form h3').textContent = '✏️ 노선 수정';
-                window.scrollTo(0, 0);
+                alert('⬇️ 아래로 내려가서 수정하세요!');
             }
         }
 
@@ -646,9 +652,12 @@
                     }
                     return `<div class="route-card" data-id="${route.id}"><div class="route-header"><div class="bus-number" data-route-id="${route.id}">${route.busNumber}</div><div class="route-info"><div class="route-location"><span style="color: #0277BD; font-weight: 600;">출발지:</span> <span style="color: #333;">${route.departure}</span></div><div class="route-location"><span style="color: #0277BD; font-weight: 600;">목적지:</span> <span style="color: #333;">${route.destination}</span></div>${route.waypoints ? `<div class="route-location"><span style="color: #0277BD; font-weight: 600;">주요경유지:</span> <span style="color: #333;">${route.waypoints}</span></div>` : ''}<div style="display: flex; gap: 8px; margin-top: 8px;"><a href="https://map.naver.com/v5/search/${encodeURIComponent(route.busNumber + '번 버스')}" target="_blank" class="naver-map-btn" style="flex: 1; text-decoration: none;">지도</a><button class="edit-btn" data-edit-id="${route.id}">수정</button><button class="delete2-btn" data-delete-id="${route.id}">삭제</button></div></div></div><div class="route-detail" id="detail-${route.id}">${stops.length > 0 ? `<div class="full-route"><div class="detail-label" style="margin-bottom: 12px;">🗺️ 전체 노선도 (총 ${stops.length}개 정류장)</div>${stops.map((stop, idx) => `<div><div class="route-step"><div class="route-dot"></div><div class="route-step-text">${stop}</div></div>${idx < stops.length - 1 ? '<div class="route-line"></div>' : ''}</div>`).join('')}</div>` : `<div class="detail-item"><div class="detail-label">🗺️ 전체 노선도</div><div class="detail-text">${route.departure} → ${route.destination}</div></div>`}</div></div>`;
                 }).join('');
-                document.querySelectorAll('.bus-number').forEach(btn => {
-                    btn.addEventListener('click', function(e) {
-                        e.stopPropagation();
+                document.querySelectorAll('.route-card').forEach(card => {
+                    card.addEventListener('click', function() {
+                        const cardId = this.getAttribute('data-id');
+                        setTimeout(() => {
+                            if (moveToTop(cardId)) renderRoutes(searchInput.value);
+                        }, 0);
                     });
                 });
                 
@@ -671,6 +680,17 @@
 
         function saveRoutes() {
             localStorage.setItem('mybus2026', JSON.stringify(routes));
+        }
+
+        function moveToTop(id) {
+            const index = routes.findIndex(r => r.id == id);
+            if (index > 0) {
+                const target = routes.splice(index, 1)[0];
+                routes.unshift(target);
+                saveRoutes();
+                return true;
+            }
+            return false;
         }
 
         backupBtn.addEventListener('click', () => {
@@ -750,7 +770,7 @@
                             const departure = document.getElementById('importDeparture').value;
                             const destination = document.getElementById('importDestination').value;
                             const waypoints = document.getElementById('importWaypoints').value;
-                            routes.push({id: Date.now(), busNumber, departure, destination, waypoints, fullRoute: stops.join('\n')});
+                            routes.unshift({id: Date.now(), busNumber, departure, destination, waypoints, fullRoute: stops.join('\n')});
                             saveRoutes();
                             renderRoutes();
                             importModal.classList.remove('active');
